@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCS 선반가공 - 화천 Hi-TECH 200A CNC선반 조작패널 시뮬레이터</title>
+<style>
+  :root {
+    --bg-dark: #14181d;
+    --hw-chassis: #282e36;
+    --hw-subpanel: #1d2228;
+    --hw-blue: #00549f;
+    --hw-blue-light: #1e73be;
+    --screen-bg: #0b221a;
+    --screen-text: #4ef0a3;
+    --screen-amber: #ffbe3d;
+    --btn-gray: #424a54;
+    --btn-gray-hover: #56606d;
+    --btn-orange: #d96b27;
+    --btn-green: #228649;
+    --btn-red: #c93030;
+    --accent: #38bdf8;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* 상단 헤더 */
+  header {
+    background: #0e1115;
+    border-bottom: 2px solid var(--hw-blue);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .title-area h1 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badge-hw {
+    background: var(--hw-blue);
+    color: #fff;
+    font-size: 0.76rem;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .badge-ncs {
+    background: #334155;
+    color: #e2e8f0;
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .title-area p {
+    font-size: 0.83rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    background: #1a2026;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid #303842;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+  }
+
+  .tab-btn:hover:not(.active) {
+    color: #fff;
+    background: rgba(255,255,255,0.06);
+  }
+
+  /* 메인 레이아웃 */
+  main {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+    padding: 18px 20px;
+    flex: 1;
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 1220px) {
+    main {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* 화천 Hi-TECH 200A 조작반 외형 프레임 */
+  .hwacheon-frame {
+    background: linear-gradient(180deg, #2d343d 0%, #21262d 100%);
+    border: 2px solid #47525e;
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .machine-brand-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(90deg, #004687 0%, #0066b3 60%, #1e293b 100%);
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid #3b82f6;
+  }
+
+  .brand-logo {
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    color: #fff;
+  }
+
+  .brand-model {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #bae6fd;
+  }
+
+  /* 상단부: 좌측 LCD 모니터 + 우측 FANUC MDI/기능키 */
+  .upper-unit {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 12px;
+    background: var(--hw-subpanel);
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #363f4a;
+  }
+
+  @media (max-width: 720px) {
+    .upper-unit {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* LCD 모니터 */
+  .crt-bezel {
+    background: #101316;
+    border: 3px solid #4b5563;
+    border-radius: 8px;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .crt-screen {
+    background: var(--screen-bg);
+    border: 1px solid #1e4e3d;
+    border-radius: 4px;
+    padding: 10px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    color: var(--screen-text);
+    min-height: 205px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: inset 0 0 18px rgba(0, 255, 136, 0.08);
+  }
+
+  .screen-header {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(78, 240, 163, 0.3);
+    padding-bottom: 4px;
+    font-size: 0.78rem;
+  }
+
+  .screen-body {
+    margin: 6px 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .coord-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.05rem;
+    font-weight: bold;
+    padding: 2px 8px;
+    background: rgba(0,0,0,0.3);
+    margin-bottom: 4px;
+    border-radius: 3px;
+  }
+
+  .screen-status-bar {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    background: #14382c;
+    padding: 3px 6px;
+    border-radius: 2px;
+    color: var(--screen-amber);
+  }
+
+  .soft-keys {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-top: 7px;
+  }
+
+  .soft-key-btn {
+    background: #374151;
+    border: 1px solid #556070;
+    color: #f1f5f9;
+    font-size: 0.7rem;
+    padding: 5px 2px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .soft-key-btn:hover { background: #4b5563; }
+
+  /* 우측 상단: NC 기능키 + MDI 키패드 (실제 화천 FANUC Oi-TD/TF 배열) */
+  .mdi-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    font-weight: 700;
+    border-bottom: 1px solid #2f3844;
+    padding-bottom: 2px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+
+  /* 하단부: 화천 Hi-TECH 200A 전용 기계 조작반 ( 좌 -> 중 -> 우 실제 배치 ) */
+  .lower-unit {
+    background: #1a1f25;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #363f4a;
+    display: grid;
+    grid-template-columns: 1.05fr 1.25fr 1.15fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 920px) {
+    .lower-unit {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .op-col {
+    background: #232931;
+    border: 1px solid #3a4450;
+    border-radius: 6px;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* 공통 패널 버튼 스타일 */
+  .cnc-btn {
+    background: var(--btn-gray);
+    border: 1px solid #606b78;
+    border-bottom-width: 3px;
+    color: #fff;
+    padding: 7px 3px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.08s, box-shadow 0.15s, background 0.15s;
+    user-select: none;
+    position: relative;
+    line-height: 1.2;
+  }
+
+  .cnc-btn small {
+    font-size: 0.65rem;
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+
+  .cnc-btn:hover {
+    background: var(--btn-gray-hover);
+    border-color: var(--accent);
+  }
+
+  .cnc-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+  }
+
+  /* LED 점등 상태 */
+  .cnc-btn.active-led {
+    box-shadow: 0 0 9px rgba(56, 189, 248, 0.7);
+    border-color: #38bdf8;
+    background: #164e82;
+  }
+
+  .cnc-btn.active-led::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 5px #4ade80;
+  }
+
+  .cnc-btn.quiz-highlight, .mpg-dial.quiz-highlight, .rotary-dial.quiz-highlight {
+    animation: pulseTarget 1.25s infinite;
+  }
+
+  @keyframes pulseTarget {
+    0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85); border-color: #facc15; }
+    70% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); border-color: #facc15; }
+    100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); border-color: #facc15; }
+  }
+
+  .btn-func { background: #26486b; border-color: #45729e; }
+  .btn-func:hover { background: #315b85; }
+  .btn-edit { background: #544026; border-color: #85653b; }
+  .btn-edit:hover { background: #6b5231; }
+  .btn-green { background: var(--btn-green); border-color: #3bb569; }
+  .btn-green:hover { background: #2ba158; }
+  .btn-red { background: var(--btn-red); border-color: #ef5350; }
+  .btn-red:hover { background: #df3b3b; }
+  .btn-orange { background: var(--btn-orange); border-color: #f48844; }
+  .btn-orange:hover { background: #ea762e; }
+  .btn-hwblue { background: #00549f; border-color: #38bdf8; }
+  .btn-hwblue:hover { background: #0068c4; }
+
+  /* 로터리 다이얼 (모드 셀렉터 & 오버라이드 표현) */
+  .rotary-box {
+    background: #1b2026;
+    border: 1px solid #363f4a;
+    border-radius: 6px;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .rotary-dial {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #475569 30%, #1e293b 100%);
+    border: 3px solid #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #38bdf8;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+  }
+
+  .rotary-dial::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    width: 4px;
+    height: 10px;
+    background: #facc15;
+    border-radius: 2px;
+  }
+
+  /* MPG 수동 핸들 */
+  .mpg-dial {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: conic-gradient(#475569, #94a3b8, #334155, #64748b, #475569);
+    border: 3px solid #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.55);
+    transition: transform 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .mpg-dial::after {
+    content: '●';
+    position: absolute;
+    top: 4px;
+    color: #ef4444;
+    font-size: 0.75rem;
+  }
+
+  .mpg-inner {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 0.65rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* 화천 비상정지 + 전원부 */
+  .estop-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #362d12;
+    border: 1px dashed #eab308;
+    border-radius: 6px;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+
+  .btn-estop {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff4d4d, #990000);
+    border: 3px solid #facc15;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.72rem;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    flex-shrink: 0;
+    line-height: 1.1;
+  }
+
+  .btn-estop.engaged {
+    transform: scale(0.92);
+    box-shadow: inset 0 4px 8px rgba(0,0,0,0.85), 0 0 14px #ef4444;
+    background: #7f1d1d;
+  }
+
+  /* 우측 학습/실습 가이드 패널 */
+  .learning-panel {
+    background: #1e2329;
+    border: 1px solid #353e48;
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+  }
+
+  .card-box {
+    background: #262d35;
+    border: 1px solid #3a434f;
+    border-radius: 8px;
+    padding: 15px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .category-tag {
+    font-size: 0.73rem;
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 2px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+
+  .info-desc {
+    font-size: 0.91rem;
+    line-height: 1.62;
+    color: #e2e8f0;
+    margin-bottom: 11px;
+  }
+
+  .ncs-tip {
+    background: rgba(16, 185, 129, 0.12);
+    border-left: 4px solid #10b981;
+    padding: 9px 11px;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.85rem;
+    line-height: 1.52;
+    color: #a7f3d0;
+    margin-bottom: 9px;
+  }
+
+  .safety-warn {
+    background: rgba(239, 68, 68, 0.12);
+    border-left: 4px solid #ef4444;
+    padding: 9px 11px;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.85rem;
+    line-height: 1.52;
+    color: #fecaca;
+  }
+
+  /* 실습 미션 & 퀴즈 UI */
+  .step-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 11px;
+    background: #1b2026;
+    border: 1px solid #343d47;
+    border-radius: 6px;
+    font-size: 0.87rem;
+    color: #cbd5e1;
+  }
+
+  .step-item.done {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+    text-decoration: line-through;
+  }
+
+  .step-item.current {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .step-num {
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .step-item.done .step-num { background: #10b981; color: #064e3b; }
+  .step-item.current .step-num { background: #38bdf8; color: #0f172a; }
+
+  .scenario-select {
+    width: 100%;
+    padding: 8px 10px;
+    background: #15191e;
+    color: #fff;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    margin-bottom: 8px;
+  }
+
+  .action-btn {
+    background: var(--accent);
+    color: #0f172a;
+    border: none;
+    padding: 8px 13px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .action-btn:hover { opacity: 0.9; }
+  .action-btn.secondary { background: #475569; color: #fff; }
+
+  .quiz-feedback {
+    margin-top: 10px;
+    padding: 11px;
+    border-radius: 6px;
+    font-size: 0.87rem;
+    font-weight: 600;
+    display: none;
+  }
+
+  .quiz-feedback.correct {
+    display: block;
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid #10b981;
+    color: #6ee7b7;
+  }
+
+  .quiz-feedback.wrong {
+    display: block;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+  }
+
+  .hidden { display: none !important; }
+
+  footer {
+    text-align: center;
+    padding: 10px;
+    font-size: 0.78rem;
+    color: #64748b;
+    border-top: 1px solid #242a32;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>
+      <span class="badge-hw">HWACHEON Hi-TECH 200A</span>
+      <span class="badge-ncs">NCS 선반가공</span>
+      CNC선반 조작패널 인터랙티브 시뮬레이터
+    </h1>
+    <p>화천 하이테크 200A(FANUC 0i-TD/TF 기반)의 실제 조작반 레이아웃(좌측 NC/모드/사이클 → 중앙 축이송/MPG → 우측 주축/터릿/비상정지)을 반영했습니다.</p>
+  </div>
+  <div class="mode-tabs">
+    <button class="tab-btn active" onclick="switchTab('explore')">1. 자유 탐색 & 기능 학습</button>
+    <button class="tab-btn" onclick="switchTab('mission')">2. 화천 200A 조작 실습</button>
+    <button class="tab-btn" onclick="switchTab('quiz')">3. 실전 버튼 찾기 퀴즈</button>
+  </div>
+</header>
+
+<main>
+  <!-- 좌측: 화천 Hi-TECH 200A 조작반 -->
+  <section class="hwacheon-frame" aria-label="화천 Hi-TECH 200A 조작패널">
+    
+    <div class="machine-brand-bar">
+      <span class="brand-logo">HWACHEON</span>
+      <span class="brand-model">Hi-TECH 200A · FANUC Series 0i-TD / TF</span>
+    </div>
+
+    <!-- 상단부: 좌측 LCD 모니터 + 우측 FANUC MDI/기능키 -->
+    <div class="upper-unit">
+      <!-- LCD 모니터 -->
+      <div class="crt-bezel">
+        <div class="crt-screen">
+          <div class="screen-header">
+            <span id="scr-page">POSITION (현재위치)</span>
+            <span id="scr-prog">O0001 N0010</span>
+          </div>
+          <div class="screen-body" id="scr-content">
+            <div class="coord-row"><span>X</span><span id="coord-x">150.000</span></div>
+            <div class="coord-row"><span>Z</span><span id="coord-z">100.000</span></div>
+            <div style="font-size:0.76rem; color:#9ae6b4; margin-top:6px;" id="scr-msg">
+              READY. 화천 Hi-TECH 200A 조작반 버튼을 클릭하세요.
+            </div>
+          </div>
+          <div class="screen-status-bar">
+            <span id="scr-mode">JOG</span>
+            <span id="scr-spindle">S: 0 RPM</span>
+            <span id="scr-feed">F: 100%</span>
+            <span id="scr-alarm">ALM: NORMAL</span>
+          </div>
+        </div>
+        <div class="soft-keys">
+          <button class="soft-key-btn" data-key="SOFT_ABS" onclick="pressKey('SOFT_ABS')">[ ABS ]</button>
+          <button class="soft-key-btn" data-key="SOFT_REL" onclick="pressKey('SOFT_REL')">[ REL ]</button>
+          <button class="soft-key-btn" data-key="SOFT_ALL" onclick="pressKey('SOFT_ALL')">[ ALL ]</button>
+          <button class="soft-key-btn" data-key="SOFT_HND" onclick="pressKey('SOFT_HND')">[ HNDL ]</button>
+          <button class="soft-key-btn" data-key="SOFT_OPR" onclick="pressKey('SOFT_OPR')">[ OPR ]</button>
+        </div>
+      </div>
+
+      <!-- 우측 상단: FANUC 화면 기능키 & 편집키 -->
+      <div class="mdi-section">
+        <div>
+          <div class="section-label"><span>NC 화면 기능키 (Function Keys)</span><span>FANUC 0i</span></div>
+          <div class="grid-3">
+            <button class="cnc-btn btn-func" data-key="POS" onclick="pressKey('POS')">POS<br><small>현재위치</small></button>
+            <button class="cnc-btn btn-func" data-key="PROG" onclick="pressKey('PROG')">PROG<br><small>프로그램</small></button>
+            <button class="cnc-btn btn-func" data-key="OFSET" onclick="pressKey('OFSET')">OFS/SET<br><small>공구보정</small></button>
+            <button class="cnc-btn btn-func" data-key="SYS_MSG" onclick="pressKey('SYS_MSG')">MESSAGE<br><small>알람/이력</small></button>
+            <button class="cnc-btn btn-func" data-key="CUSTOM" onclick="pressKey('CUSTOM')">CUSTOM<br><small>화천전용화면</small></button>
+            <button class="cnc-btn btn-func" data-key="INPUT" onclick="pressKey('INPUT')">INPUT<br><small>데이터입력</small></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label"><span>프로그램 편집키 (Edit Keys)</span></div>
+          <div class="grid-4">
+            <button class="cnc-btn btn-edit" data-key="ALTER" onclick="pressKey('ALTER')">ALTER<br><small>변경</small></button>
+            <button class="cnc-btn btn-edit" data-key="INSERT" onclick="pressKey('INSERT')">INSERT<br><small>삽입</small></button>
+            <button class="cnc-btn btn-edit" data-key="DELETE" onclick="pressKey('DELETE')">DELETE<br><small>삭제</small></button>
+            <button class="cnc-btn btn-red" data-key="RESET" onclick="pressKey('RESET')">RESET<br><small>리셋</small></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label"><span>입력 보조 및 페이지 이동</span></div>
+          <div class="grid-4">
+            <button class="cnc-btn" data-key="SHIFT" onclick="pressKey('SHIFT')">SHIFT</button>
+            <button class="cnc-btn" data-key="CAN" onclick="pressKey('CAN')">CAN<br><small>취소</small></button>
+            <button class="cnc-btn" data-key="EOB" onclick="pressKey('EOB')">EOB (;)</button>
+            <button class="cnc-btn" data-key="PAGE_DN" onclick="pressKey('PAGE_DN')">PAGE ↓</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단부: 화천 Hi-TECH 200A 기계 조작반 (좌측 / 중앙 / 우측 3구역 실제 배치) -->
+    <div class="lower-unit">
+      
+      <!-- [좌측 구역] 운전 모드 선택 + 프로그램 보호키 + 사이클 시작/정지 -->
+      <div class="op-col">
+        <div class="section-label"><span>① 운전 모드 (MODE SELECT)</span></div>
+        <div class="grid-3">
+          <button class="cnc-btn" data-key="MODE_EDIT" onclick="pressKey('MODE_EDIT')">EDIT<br><small>편집</small></button>
+          <button class="cnc-btn" data-key="MODE_MEM" onclick="pressKey('MODE_MEM')">MEM<br><small>자동운전</small></button>
+          <button class="cnc-btn" data-key="MODE_MDI" onclick="pressKey('MODE_MDI')">MDI<br><small>수동입력</small></button>
+          <button class="cnc-btn" data-key="MODE_ZRN" onclick="pressKey('MODE_ZRN')">ZRN<br><small>원점복귀</small></button>
+          <button class="cnc-btn active-led" data-key="MODE_JOG" onclick="pressKey('MODE_JOG')">JOG<br><small>수동이송</small></button>
+          <button class="cnc-btn" data-key="MODE_HND" onclick="pressKey('MODE_HND')">HANDLE<br><small>핸들이송</small></button>
+        </div>
+
+        <div class="section-label" style="margin-top:2px;"><span>② 가공 옵션 & 보호키</span></div>
+        <div class="grid-2">
+          <button class="cnc-btn" data-key="SINGLE_BLK" onclick="pressKey('SINGLE_BLK')">SINGLE BLOCK<br><small>단일블록</small></button>
+          <button class="cnc-btn" data-key="OPT_STOP" onclick="pressKey('OPT_STOP')">OPT STOP<br><small>선택정지 M01</small></button>
+          <button class="cnc-btn" data-key="DRY_RUN" onclick="pressKey('DRY_RUN')">DRY RUN<br><small>공회전시험</small></button>
+          <button class="cnc-btn btn-hwblue" data-key="PROG_PROTECT" onclick="pressKey('PROG_PROTECT')">PROG KEY<br><small>편집보호잠금</small></button>
+        </div>
+
+        <div class="section-label" style="margin-top:2px;"><span>③ 사이클 제어 (좌측 하단 배치)</span></div>
+        <div class="grid-2">
+          <button class="cnc-btn btn-green" style="padding:11px 4px;" data-key="CYCLE_START" onclick="pressKey('CYCLE_START')">CYCLE START<br><small>사이클 시작</small></button>
+          <button class="cnc-btn btn-red" style="padding:11px 4px;" data-key="FEED_HOLD" onclick="pressKey('FEED_HOLD')">FEED HOLD<br><small>이송 일시정지</small></button>
+        </div>
+      </div>
+
+      <!-- [중앙 구역] 수동 축 이송(화천 방향 배열) + 오버라이드 + MPG 핸들 -->
+      <div class="op-col">
+        <div class="section-label"><span>④ 수동 축 이송 (AXIS JOG)</span><span>화천 표준배열</span></div>
+        <!-- 화천 선반 십자 방향 배열: 위 -X(하강), 아래 +X(상승), 좌 -Z(척방향), 우 +Z(심압대방향) -->
+        <div class="grid-3">
+          <div></div>
+          <button class="cnc-btn btn-orange" data-key="AXIS_X_MINUS" onclick="pressKey('AXIS_X_MINUS')">-X<br><small>(공구대 하강)</small></button>
+          <div></div>
+          <button class="cnc-btn btn-orange" data-key="AXIS_Z_MINUS" onclick="pressKey('AXIS_Z_MINUS')">-Z<br><small>(척 방향)</small></button>
+          <button class="cnc-btn" data-key="RAPID" onclick="pressKey('RAPID')">RAPID<br><small>급속이송</small></button>
+          <button class="cnc-btn btn-orange" data-key="AXIS_Z_PLUS" onclick="pressKey('AXIS_Z_PLUS')">+Z<br><small>(심압대 방향)</small></button>
+          <div></div>
+          <button class="cnc-btn btn-orange" data-key="AXIS_X_PLUS" onclick="pressKey('AXIS_X_PLUS')">+X<br><small>(공구대 상승)</small></button>
+          <div></div>
+        </div>
+
+        <div class="section-label" style="margin-top:2px;"><span>⑤ 오버라이드 & 수동 핸들(MPG)</span></div>
+        <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:6px; align-items:center;">
+          <!-- 좌: 이송 오버라이드 다이얼 -->
+          <div class="rotary-box">
+            <span style="font-size:0.68rem; color:#cbd5e1; font-weight:700;">FEED OVERRIDE</span>
+            <div class="rotary-dial" id="feed-dial" data-key="OVERRIDE" onclick="pressKey('OVERRIDE')" title="클릭하여 오버라이드 비율 변경">
+              <span id="feed-dial-val">100%</span>
+            </div>
+            <span style="font-size:0.63rem; color:#94a3b8;">클릭: 25→50→100%</span>
+          </div>
+
+          <!-- 우: MPG 축/배율 및 핸들 -->
+          <div style="background:#1b2026; border:1px solid #363f4a; border-radius:6px; padding:7px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div style="display:flex; flex-direction:column; gap:4px; flex:1;">
+              <button class="cnc-btn" style="padding:5px 2px;" data-key="MPG_AXIS" onclick="pressKey('MPG_AXIS')">축: <span id="mpg-axis-lbl" style="color:#38bdf8;">X</span></button>
+              <button class="cnc-btn" style="padding:5px 2px;" data-key="MPG_MAG" onclick="pressKey('MPG_MAG')">배율: <span id="mpg-mag-lbl" style="color:#facc15;">x10</span></button>
+            </div>
+            <div class="mpg-dial" id="mpg-wheel" data-key="MPG_WHEEL" onclick="pressKey('MPG_WHEEL')" title="클릭하여 MPG 핸들 회전">
+              <div class="mpg-inner">MPG<br>핸들</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- [우측 구역] 주축 제어 + 터릿/척/절삭유 + 비상정지 & 기계준비 -->
+      <div class="op-col">
+        <div class="section-label"><span>⑥ 주축 제어 (SPINDLE)</span></div>
+        <div class="grid-3">
+          <button class="cnc-btn" data-key="SPDL_CW" onclick="pressKey('SPDL_CW')">SPDL CW<br><small>정회전</small></button>
+          <button class="cnc-btn btn-red" data-key="SPDL_STOP" onclick="pressKey('SPDL_STOP')">SPDL STOP<br><small>주축정지</small></button>
+          <button class="cnc-btn" data-key="SPDL_CCW" onclick="pressKey('SPDL_CCW')">SPDL CCW<br><small>역회전</small></button>
+        </div>
+
+        <div class="section-label" style="margin-top:2px;"><span>⑦ 공구대 · 절삭유 · 유압척</span></div>
+        <div class="grid-2">
+          <button class="cnc-btn" data-key="TURRET_IDX" onclick="pressKey('TURRET_IDX')">TURRET<br><small>공구선회 (T<span id="tool-no">01</span>)</small></button>
+          <button class="cnc-btn" data-key="COOLANT" onclick="pressKey('COOLANT')">COOLANT<br><small>절삭유 ON/OFF</small></button>
+          <button class="cnc-btn" data-key="CHUCK_CLAMP" onclick="pressKey('CHUCK_CLAMP')">CHUCK<br><small>척 클램프</small></button>
+          <button class="cnc-btn btn-hwblue" data-key="MACHINE_READY" onclick="pressKey('MACHINE_READY')">READY<br><small>기계준비(서보ON)</small></button>
+        </div>
+
+        <div class="section-label" style="margin-top:2px;"><span>⑧ 비상정지 (우측 하단 배치)</span></div>
+        <div class="estop-wrapper">
+          <button class="btn-estop" id="estop-btn" data-key="ESTOP" onclick="pressKey('ESTOP')">EMG<br>STOP</button>
+          <div style="font-size:0.7rem; color:#fde047; line-height:1.35;">
+            <strong>비상정지 스위치</strong><br>
+            위급 시 즉시 누름<br>
+            <span style="color:#cbd5e1;">해제: 시계방향 회전 후 READY</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 우측: 화천 Hi-TECH 200A 맞춤형 학습/실습 가이드 -->
+  <aside class="learning-panel">
+    
+    <!-- 탭 1: 자유 탐색 -->
+    <div id="view-explore" class="card-box">
+      <div class="card-header">
+        <span class="card-title" id="detail-title">화천 Hi-TECH 200A 조작패널 학습</span>
+        <span class="category-tag" id="detail-cat">모델 특화 안내</span>
+      </div>
+      <p class="info-desc" id="detail-desc">
+        <strong>화천기계 Hi-TECH 200A</strong>는 국내 특성화고·마이스터고 실습실과 산업 현장에서 가장 널리 쓰이는 표준 CNC선반입니다.<br><br>
+        실제 장비 배치와 동일하게 <strong>좌측에 운전모드 및 사이클 제어</strong>, <strong>중앙에 축 이송(-X 상단 / +X 하단) 및 오버라이드·MPG</strong>, <strong>우측에 주축·터릿·READY·비상정지</strong>를 배치했습니다. 궁금한 버튼을 클릭해 보세요.
+      </p>
+      <div class="ncs-tip" id="detail-tip">
+        <strong>💡 화천 Hi-TECH 200A 시동 및 원점복귀 순서:</strong><br>
+        ① 주전원 투입 → ② <strong>EMG STOP 해제</strong> → ③ <strong>READY(기계준비)</strong> 버튼 점등 → ④ <strong>ZRN</strong> 모드에서 <strong>+X → +Z</strong> 순으로 원점복귀를 수행합니다.
+      </div>
+      <div class="safety-warn" id="detail-safety">
+        <strong>⚠️ 축 방향 주의 (-X 위 / +X 아래):</strong><br>
+        화천 CNC선반 조작반의 축 이송 버튼은 실제 공구대(터릿)의 움직임과 일치하도록 <strong>위쪽이 -X(공구대 하강), 아래쪽이 +X(공구대 상승)</strong>으로 배치되어 있습니다.
+      </div>
+    </div>
+
+    <!-- 탭 2: 단계별 조작 실습 -->
+    <div id="view-mission" class="card-box hidden">
+      <div class="card-header">
+        <span class="card-title">화천 Hi-TECH 200A 표준 조작 실습</span>
+        <span class="category-tag">실습 미션</span>
+      </div>
+      <label for="mission-select" style="font-size:0.84rem; color:#cbd5e1; display:block; margin-bottom:4px;">실습할 작업 과제를 선택하세요:</label>
+      <select id="mission-select" class="scenario-select" onchange="loadMission()">
+        <option value="0">과제 1: 기계 준비(READY) 및 원점복귀(ZRN) 절차</option>
+        <option value="1">과제 2: 공구 마모 보정(OFS/SET) 확인 및 입력</option>
+        <option value="2">과제 3: MPG 수동 핸들로 공작물 미세 접근</option>
+        <option value="3">과제 4: 싱글블록 & 오버라이드 활용 안전 자동가공</option>
+      </select>
+      <p class="info-desc" id="mission-desc" style="font-size:0.86rem; margin-bottom:6px;"></p>
+      <ul class="step-list" id="mission-steps"></ul>
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <button class="action-btn secondary" onclick="loadMission()">현재 과제 초기화</button>
+      </div>
+    </div>
+
+    <!-- 탭 3: 실전 퀴즈 -->
+    <div id="view-quiz" class="card-box hidden">
+      <div class="card-header">
+        <span class="card-title">화천 Hi-TECH 200A 버튼 찾기 퀴즈</span>
+        <span class="category-tag" id="quiz-score">정답: 0 / 시도: 0</span>
+      </div>
+      <div style="background:#15191e; padding:13px; border-radius:6px; border:1px solid #3a434f; margin-bottom:10px;">
+        <div style="font-size:0.76rem; color:#38bdf8; font-weight:700; margin-bottom:4px;" id="quiz-num">문제 1</div>
+        <div style="font-size:0.95rem; line-height:1.52; font-weight:600;" id="quiz-question"></div>
+      </div>
+      <p style="font-size:0.82rem; color:#94a3b8; margin-bottom:9px;">
+        👉 좌측 화천 Hi-TECH 200A 조작반에서 정답 버튼을 직접 클릭하세요!
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="action-btn" onclick="nextQuiz()">다음 문제 →</button>
+        <button class="action-btn secondary" onclick="showQuizHint()">정답 위치 힌트 보기</button>
+      </div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+    </div>
+
+    <!-- 하단 실시간 기계 상태 모니터 -->
+    <div class="card-box" style="background:#181d23;">
+      <div style="font-size:0.85rem; font-weight:700; color:#f8fafc; margin-bottom:6px;">📌 화천 Hi-TECH 200A 실시간 상태 모니터</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; font-size:0.8rem; color:#cbd5e1;">
+        <div>• 기계준비(READY): <strong id="st-ready" style="color:#4ade80;">ON (서보 인가)</strong></div>
+        <div>• 운전 모드: <strong id="st-mode" style="color:#38bdf8;">JOG</strong></div>
+        <div>• 선택 공구: <strong id="st-tool" style="color:#facc15;">T01 (1번 공구)</strong></div>
+        <div>• 이송 오버라이드: <strong id="st-feed" style="color:#38bdf8;">100%</strong></div>
+        <div>• 주축 회전: <strong id="st-spdl" style="color:#94a3b8;">정지 (0 RPM)</strong></div>
+        <div>• 비상정지: <strong id="st-estop" style="color:#4ade80;">해제 (정상)</strong></div>
+      </div>
+    </div>
+
+  </aside>
+</main>
+
+<footer>
+  고등학교 기계과 · NCS 학습모듈 [선반가공] · 화천기계 Hi-TECH 200A (FANUC 0i-TD/TF) 수업용 시뮬레이터
+</footer>
+
+<script>
+  const keyDatabase = {
+    POS: {
+      title: "POS (Position · 현재위치 화면키)",
+      cat: "NC 기능키",
+      desc: "공구의 현재 좌표 위치를 표시합니다. 하단 소프트키를 통해 절대좌표(ABS), 상대좌표(REL), 전체좌표(ALL · 기계좌표 및 남은 이동거리 포함)로 전환할 수 있습니다.",
+      tip: "가공 중 공구가 프로그램 지령대로 이동하는지 확인할 때 가장 많이 사용합니다.",
+      safety: "절대좌표 X값은 공작물 직경(지름) 기준이므로 반지름 값과 혼동하지 마세요."
+    },
+    PROG: {
+      title: "PROG (Program · 프로그램 화면키)",
+      cat: "NC 기능키",
+      desc: "메모리에 저장된 가공 프로그램을 열람·편집(EDIT)하거나, 자동운전(MEM) 중 현재 실행 중인 블록과 G/M코드 상태를 확인합니다.",
+      tip: "MDI 모드에서 'T0101;'이나 'G97 S1000 M03;'을 입력할 때도 PROG 키를 눌러 MDI 화면을 띄웁니다.",
+      safety: "새 프로그램 작성 시 기존 프로그램 번호(O번호)와 겹치지 않는지 디렉토리(DIR)에서 먼저 확인하세요."
+    },
+    OFSET: {
+      title: "OFS/SET (Offset / Setting · 보정 및 설정키)",
+      cat: "NC 기능키",
+      desc: "공구별 형상 보정(GEOMETRY), 마모 보정(WEAR), 공작물 좌표계(WORK SHIFT / G54) 값을 입력·수정합니다.",
+      tip: "시제품 측정 후 외경이 도면보다 +0.04mm 크게 나왔다면 해당 공구 번호의 마모(WEAR) X란에 '-0.04' 입력 후 [INPUT]을 누릅니다.",
+      safety: "형상(GEOMETRY) 보정란과 마모(WEAR) 보정란을 헷갈려 큰 값을 입력하면 즉시 충돌 사고로 이어집니다."
+    },
+    SYS_MSG: {
+      title: "MESSAGE (알람 및 시스템 메시지키)",
+      cat: "NC 기능키",
+      desc: "기계 이상이나 프로그램 문법 오류로 알람(Alarm)이 발생했을 때 알람 번호와 원인 설명, 알람 이력을 확인합니다.",
+      tip: "화천 Hi-TECH 200A에서 알람이 뜨면 MESSAGE 키로 내용을 먼저 확인한 후 원인을 제거하고 RESET을 눌러야 합니다.",
+      safety: "오버트래블(OT) 알람 발생 시에는 해당 축의 반대 방향으로 수동 이동한 뒤 RESET 합니다."
+    },
+    CUSTOM: {
+      title: "CUSTOM (화천 전용 화면키 · H-TPS / 공구부하)",
+      cat: "화천 특화 기능키",
+      desc: "화천기계 장비에 탑재된 전용 모니터링 화면(주축·이송축 부하 게이지, 공구 수명 관리, 가공 카운터 등)을 호출합니다.",
+      tip: "초보 학생이 절삭 조건이 무리하게 들어가는지 부하율(%) 그래프로 직관적으로 확인할 때 유용합니다.",
+      safety: "절삭 부하가 100%를 초과해 적색 영역으로 올라가면 이송 오버라이드를 낮추거나 칩 상태를 점검하세요."
+    },
+    INPUT: {
+      title: "INPUT (데이터 입력 확정키)",
+      cat: "MDI 키패드",
+      desc: "공구 보정값, 공작물 좌표계 설정값, 파라미터 등 키패드로 입력한 수치를 메모리에 확정 반영합니다.",
+      tip: "마모 보정 시 기존 값에 누적 가감할 때는 소프트키 [+INPUT]을 사용하고, 새 값으로 덮어쓸 때는 [INPUT]을 누릅니다.",
+      safety: "FANUC 제어기는 소수점(.)을 생략하면 최소 설정단위(0.001mm)로 인식하므로 반드시 소수점을 확인하세요."
+    },
+    ALTER: {
+      title: "ALTER (프로그램 단어 변경키)",
+      cat: "프로그램 편집키",
+      desc: "EDIT 모드에서 커서가 놓인 기존 프로그램의 단어(어드레스)를 새로 입력한 단어로 교체합니다.",
+      tip: "오타가 난 좌표값이나 이송속도(F)를 수정할 때 사용합니다.",
+      safety: "수정 전 커서 위치가 정확한지 화면에서 반드시 확인하세요."
+    },
+    INSERT: {
+      title: "INSERT (프로그램 삽입키)",
+      cat: "프로그램 편집키",
+      desc: "EDIT 또는 MDI 모드에서 입력한 지령어나 블록을 커서 위치 뒤에 삽입합니다.",
+      tip: "새 줄을 추가할 때는 문장 끝에 반드시 EOB(;)를 붙인 뒤 INSERT를 누릅니다.",
+      safety: "편집 완료 후에는 좌측 하단의 PROG KEY(편집보호)를 잠금 위치로 돌려두세요."
+    },
+    DELETE: {
+      title: "DELETE (프로그램 삭제키)",
+      cat: "프로그램 편집키",
+      desc: "EDIT 모드에서 커서가 위치한 단어 또는 EOB까지 입력 시 한 블록 전체를 삭제합니다.",
+      tip: "불필요한 블록을 지울 때 커서를 블록 첫 단어에 두고 EOB(;) → DELETE 순으로 누릅니다.",
+      safety: "삭제 후 되돌리기(Undo) 기능이 없으므로 신중히 조작하세요."
+    },
+    RESET: {
+      title: "RESET (리셋키)",
+      cat: "제어/복구키",
+      desc: "실행 중인 프로그램을 정지하고 프로그램 선두로 복귀시키며, 해제 가능한 알람 상태를 초기화합니다.",
+      tip: "MDI 모드에서 공구 호출이나 주축 회전 지령을 실행한 뒤 상태를 초기화할 때도 누릅니다.",
+      safety: "가공 도중 RESET을 누르면 좌표계나 모달 G코드가 초기화될 수 있으므로 일시 정지는 FEED HOLD를 사용하세요."
+    },
+    SHIFT: {
+      title: "SHIFT (보조 문자 전환키)",
+      cat: "MDI 키패드",
+      desc: "키 버튼 우측 하단에 표기된 보조 문자나 기호를 입력할 때 먼저 누르는 키입니다.",
+      tip: "매크로 변수(#)나 대괄호([, ]) 입력 시 활용됩니다.",
+      safety: "화면 하단 입력창에 '^' 기호가 표시된 것을 확인 후 다음 키를 누르세요."
+    },
+    CAN: {
+      title: "CAN (Cancel · 입력 버퍼 취소키)",
+      cat: "MDI 키패드",
+      desc: "INPUT이나 INSERT를 누르기 전, 화면 하단 입력창에 잘못 입력한 문자를 한 글자씩 지웁니다.",
+      tip: "타이핑 오타 수정용이며, 이미 본문에 들어간 내용은 DELETE로 지워야 합니다.",
+      safety: "모두 지울 때는 CAN 키를 여러 번 눌러 입력창을 비웁니다."
+    },
+    EOB: {
+      title: "EOB (End of Block · 블록 끝 ';' 입력키)",
+      cat: "MDI 키패드",
+      desc: "NC 프로그램 한 줄(1블록)의 끝을 의미하는 세미콜론(;)을 입력합니다.",
+      tip: "모든 블록 끝에는 EOB(;)가 반드시 있어야 다음 줄과 구분됩니다.",
+      safety: "EOB를 빠뜨리면 두 블록의 G코드가 한 줄에 겹쳐 알람이 발생합니다."
+    },
+    PAGE_DN: {
+      title: "PAGE ↓ (다음 페이지 이동키)",
+      cat: "화면 이동키",
+      desc: "프로그램 본문이나 공구 보정 테이블의 다음 페이지로 화면을 넘깁니다.",
+      tip: "1~8번 공구 외에 9~12번 공구 보정값을 확인할 때 사용합니다.",
+      safety: "보정값 입력 전 현재 페이지의 공구 번호를 다시 확인하세요."
+    },
+    SOFT_ABS: {
+      title: "소프트키 [ ABS ] (절대좌표 표시)",
+      cat: "화면 소프트키",
+      desc: "공작물 원점(G54) 기준 현재 공구 위치를 큰 글씨로 표시합니다.",
+      tip: "도면 치수와 공구 위치를 직접 비교할 때 유용합니다.",
+      safety: "공작물 좌표계 세팅이 완료된 상태여야 도면과 일치합니다."
+    },
+    SOFT_REL: {
+      title: "소프트키 [ REL ] (상대좌표 표시)",
+      cat: "화면 소프트키",
+      desc: "작업자가 임의로 '0'으로 리셋(ORIGIN)한 기준점으로부터의 상대 이동량을 표시합니다.",
+      tip: "단면 기준면 설정 시 Z0 기준 이동거리를 확인할 때 활용합니다.",
+      safety: "상대좌표를 0으로 만들어도 실제 공작물 좌표계는 변하지 않습니다."
+    },
+    SOFT_ALL: {
+      title: "소프트키 [ ALL ] (전체 좌표 동시 표시)",
+      cat: "화면 소프트키",
+      desc: "절대좌표(ABS), 상대좌표(REL), 기계좌표(MACHINE), 남은 이동거리(DIST TO GO)를 한 화면에 모두 표시합니다.",
+      tip: "자동가공 시운전 시 남은 이동거리(DIST TO GO)를 감시하며 충돌을 예방하는 데 가장 좋습니다.",
+      safety: "기계좌표가 X0.000, Z0.000이면 기계 원점복귀가 완료된 상태입니다."
+    },
+    SOFT_HND: {
+      title: "소프트키 [ HNDL ] (핸들 인터럽트 확인)",
+      cat: "화면 소프트키",
+      desc: "자동운전 중 핸들(MPG) 개입 보정량을 확인합니다.",
+      tip: "숙련 작업자의 미세 치수 보정용 기능입니다.",
+      safety: "초보자는 자동가공 중 핸들을 만지지 않도록 주의하세요."
+    },
+    SOFT_OPR: {
+      title: "소프트키 [ OPR ] (조작 보조 메뉴)",
+      cat: "화면 소프트키",
+      desc: "상대좌표 초기화(ORIGIN)나 좌표 프리셋 등의 보조 메뉴를 호출합니다.",
+      tip: "상대좌표 리셋 시 [OPR] → [ORIGIN] 순으로 조작합니다.",
+      safety: "원점 설정 메뉴를 잘못 누르지 않도록 주의하세요."
+    },
+
+    /* 좌측 구역 */
+    MODE_EDIT: {
+      title: "EDIT (프로그램 편집 모드)",
+      cat: "① 운전 모드 선택",
+      desc: "프로그램을 새로 작성하거나 기존 프로그램을 수정(ALTER, INSERT, DELETE)할 때 선택합니다.",
+      tip: "EDIT 모드에서는 좌측 하단의 PROG KEY(편집보호)가 해제되어 있어야 수정됩니다.",
+      safety: "EDIT 모드에서는 CYCLE START를 눌러도 가공이 시작되지 않습니다."
+    },
+    MODE_MEM: {
+      title: "MEM (메모리 자동운전 모드)",
+      cat: "① 운전 모드 선택",
+      desc: "NC 메모리에 저장된 가공 프로그램을 불러와 CYCLE START 버튼으로 연속 자동가공을 실행합니다.",
+      tip: "화천 Hi-TECH 200A에서는 자동운전 모드 명칭이 'MEM'으로 표기됩니다.",
+      safety: "MEM 실행 전 반드시 안전문을 닫고 SINGLE BLOCK과 FEED OVERRIDE(25~50%)를 설정하세요."
+    },
+    MODE_MDI: {
+      title: "MDI (수동 데이터 입력 모드)",
+      cat: "① 운전 모드 선택",
+      desc: "프로그램 저장 없이 1~2줄의 NC 지령(예: T0101; 또는 G97 S1000 M03;)을 입력해 즉시 실행합니다.",
+      tip: "공구 교환이나 주축 정회전 시삭 준비 시 가장 자주 사용합니다.",
+      safety: "MDI 실행 완료 후에는 RESET 키를 눌러 잔여 모달 상태를 정리하세요."
+    },
+    MODE_ZRN: {
+      title: "ZRN (Zero Return · 기계 원점복귀 모드)",
+      cat: "① 운전 모드 선택",
+      desc: "공구대를 기계 고유의 원점 위치로 복귀시켜 제어기가 정확한 기계 좌표를 인식하도록 합니다.",
+      tip: "전원 투입 및 READY 점등 직후 가장 먼저 선택해야 하는 모드입니다. +X → +Z 순으로 복귀합니다.",
+      safety: "공구대가 원점 근처에 이미 있다면 JOG 모드로 -X, -Z 방향 약간 이동 후 ZRN을 수행하세요."
+    },
+    MODE_JOG: {
+      title: "JOG (조그 수동이송 모드)",
+      cat: "① 운전 모드 선택",
+      desc: "중앙의 축 이송 버튼(-X, +X, -Z, +Z)을 누르는 동안 공구대를 연속 이송시킵니다.",
+      tip: "공작물 근처로 빠르게 접근할 때 사용하며, 근접 후에는 HANDLE 모드로 바꿉니다.",
+      safety: "공작물 가까이에서 RAPID(급속이송) 버튼을 동시에 누르지 마세요."
+    },
+    MODE_HND: {
+      title: "HANDLE (수동 펄스 발생기 · MPG 모드)",
+      cat: "① 운전 모드 선택",
+      desc: "중앙의 MPG 수동 핸들을 돌리는 눈금만큼 X축 또는 Z축을 초정밀(1μm 단위)로 이동시킵니다.",
+      tip: "공구 세팅(단면 및 외경 접촉) 시 필수적으로 사용하는 모드입니다.",
+      safety: "핸들을 돌리기 전 축 선택(X/Z)과 배율(x100, x10, x1)을 반드시 확인하세요."
+    },
+    SINGLE_BLK: {
+      title: "SINGLE BLOCK (단일 블록 실행 스위치)",
+      cat: "② 가공 옵션 스위치",
+      desc: "프로그램을 연속 실행하지 않고 한 줄(1블록)씩 실행 후 멈추게 합니다. 다음 줄 실행은 CYCLE START를 다시 누릅니다.",
+      tip: "초도품 시운전 시 공구 경로와 간섭 여부를 한 블록씩 안전하게 검증할 때 필수입니다.",
+      safety: "급속 이송(G00) 블록 실행 전에는 남은 이동거리(DIST TO GO)를 확인하세요."
+    },
+    OPT_STOP: {
+      title: "OPT STOP (선택적 정지 M01 스위치)",
+      cat: "② 가공 옵션 스위치",
+      desc: "스위치가 ON일 때 프로그램 내 'M01' 코드에서 가공을 일시 정지합니다. OFF일 때는 M01을 무시하고 통과합니다.",
+      tip: "황삭 공정 후 정삭 공구로 넘어가기 전 칩 제거 및 중간 치수 측정용으로 활용합니다.",
+      safety: "M01 정지 후 재가동은 CYCLE START 버튼을 누릅니다."
+    },
+    DRY_RUN: {
+      title: "DRY RUN (공회전 시험운전 스위치)",
+      cat: "② 가공 옵션 스위치",
+      desc: "지령된 절삭 이송속도(F)를 무시하고 수동 이송속도로 빠르게 움직이며 공구 경로만 점검합니다.",
+      tip: "공작물을 물리지 않은 빈 척 상태에서 프로그램 흐름을 빠르게 확인할 때 씁니다.",
+      safety: "실제 공작물을 물린 가공 시에는 반드시 DRY RUN이 OFF인지 확인하세요!"
+    },
+    PROG_PROTECT: {
+      title: "PROG KEY (프로그램 편집 보호키)",
+      cat: "② 안전/보안 스위치",
+      desc: "저장된 프로그램이나 공구 보정값이 실수로 수정·삭제되지 않도록 잠그는 키 스위치입니다.",
+      tip: "EDIT 모드에서 편집할 때만 해제하고, 평소 가공 중에는 잠금(ON) 상태를 유지합니다.",
+      safety: "편집 버튼(INSERT/DELETE)이 먹히지 않으면 이 보호키가 잠겨 있는지 확인하세요."
+    },
+    CYCLE_START: {
+      title: "CYCLE START (사이클 시작 버튼 · 좌측 하단)",
+      cat: "③ 사이클 제어",
+      desc: "MEM(자동운전) 또는 MDI 모드에서 프로그램 실행을 시작하는 녹색 버튼입니다. 화천 Hi-TECH 200A에서는 조작반 좌측 하단에 위치합니다.",
+      tip: "실행 중에는 버튼 내부 녹색 LED가 점등됩니다.",
+      safety: "누르기 전 ① 척 고정 ② 안전문 닫힘 ③ 싱글블록·오버라이드 비율을 최종 점검하세요."
+    },
+    FEED_HOLD: {
+      title: "FEED HOLD (이송 일시정지 버튼 · 좌측 하단)",
+      cat: "③ 사이클 제어",
+      desc: "자동가공 중 공구의 절삭 이송을 즉시 일시 정지시키는 적색 버튼입니다. 주축 회전은 유지됩니다.",
+      tip: "칩이 감기거나 절삭음이 이상할 때 즉시 눌러 멈춘 뒤 상태를 확인하고 CYCLE START로 재개합니다.",
+      safety: "절삭 도중 멈췄다면 공구가 공작물에 닿은 채로 주축을 끄지 않도록 주의하세요."
+    },
+
+    /* 중앙 구역 */
+    AXIS_X_MINUS: {
+      title: "-X 축 이송 버튼 (상단 배치 · 공구대 하강)",
+      cat: "④ 수동 축 이송 (화천 배열)",
+      desc: "JOG 모드에서 공구대를 공작물 회전 중심(-X 방향, 직경 감소)으로 하강시킵니다. 화천 Hi-TECH 200A는 실제 터릿 이동 방향과 같게 위쪽에 배치되어 있습니다.",
+      tip: "공작물 외경에 접근하는 방향이므로 속도에 주의해야 합니다.",
+      safety: "공작물에 근접하면 JOG 대신 HANDLE(MPG) 모드로 전환하세요."
+    },
+    AXIS_X_PLUS: {
+      title: "+X 축 이송 버튼 (하단 배치 · 공구대 상승/원점복귀)",
+      cat: "④ 수동 축 이송 (화천 배열)",
+      desc: "JOG 모드에서 공구대를 위쪽(+X 방향, 공작물에서 멀어짐)으로 후퇴시키며, ZRN 모드에서는 X축 기계 원점복귀를 실행합니다.",
+      tip: "공구 선회(TURRET) 전이나 원점복귀 시 항상 +X 방향으로 먼저 충분히 후퇴시킵니다.",
+      safety: "원점복귀는 +X 먼저, 그다음 +Z 순서로 실행하는 것이 충돌 예방의 기본입니다."
+    },
+    AXIS_Z_MINUS: {
+      title: "-Z 축 이송 버튼 (좌측 배치 · 주축 척 방향)",
+      cat: "④ 수동 축 이송 (화천 배열)",
+      desc: "JOG 모드에서 공구대를 좌측 주축(척) 방향(-Z)으로 이동시킵니다.",
+      tip: "공작물 길이 방향 절삭 진행 방향과 일치합니다.",
+      safety: "척 조(Jaw)와 공구 홀더가 부딪히지 않도록 거리를 항상 주시하세요."
+    },
+    AXIS_Z_PLUS: {
+      title: "+Z 축 이송 버튼 (우측 배치 · 심압대 방향/원점복귀)",
+      cat: "④ 수동 축 이송 (화천 배열)",
+      desc: "JOG 모드에서 공구대를 우측 심압대 방향(+Z)으로 후퇴시키며, ZRN 모드에서는 Z축 기계 원점복귀를 실행합니다.",
+      tip: "X축 원점복귀(+X) 완료 후 +Z 버튼을 눌러 Z축 기계 원점으로 복귀시킵니다.",
+      safety: "심압대(Tailstock)가 전진해 있을 때는 간섭 여부를 확인하세요."
+    },
+    RAPID: {
+      title: "RAPID (급속 이송 버튼)",
+      cat: "④ 수동 축 이송",
+      desc: "JOG 모드에서 축 이송 버튼(-X, +X, -Z, +Z)과 함께 누르면 급속 이송 속도로 빠르게 이동합니다.",
+      tip: "공구대가 공작물과 멀리 떨어져 있을 때 이동 시간을 줄이기 위해 사용합니다.",
+      safety: "공작물 근처에서는 절대 RAPID 버튼을 누르지 마세요."
+    },
+    OVERRIDE: {
+      title: "FEED OVERRIDE (이송속도 오버라이드 다이얼)",
+      cat: "⑤ 속도 오버라이드",
+      desc: "프로그램에 지령된 절삭 이송속도(F)를 0% ~ 150%(또는 200%) 비율로 실시간 조절합니다.",
+      tip: "초도품 시운전 시 25%~50%로 낮추어 안전하게 경로를 확인하고, 양산 시 100%로 맞춥니다.",
+      safety: "다이얼이 0%에 있으면 CYCLE START를 눌러도 축이 움직이지 않습니다."
+    },
+    MPG_AXIS: {
+      title: "MPG 축 선택 스위치 (X / Z)",
+      cat: "⑤ 수동 펄스 발생기",
+      desc: "수동 핸들(MPG) 회전 시 움직일 축(X축 또는 Z축)을 선택합니다.",
+      tip: "단면 세팅은 Z축, 외경 세팅은 X축을 선택합니다.",
+      safety: "핸들을 돌리기 전 선택한 축 문자를 눈으로 반드시 확인하세요."
+    },
+    MPG_MAG: {
+      title: "MPG 배율 선택 스위치 (×1 / ×10 / ×100)",
+      cat: "⑤ 수동 펄스 발생기",
+      desc: "핸들 1눈금당 이동량을 설정합니다. ×1(0.001mm), ×10(0.01mm), ×100(0.1mm) 단위로 정밀 제어합니다.",
+      tip: "공작물 접근 시 ×100 → 근접 시 ×10 → 터치 직전 ×1 순으로 낮춥니다.",
+      safety: "×100 배율에서 핸들을 빠르게 돌리면 순식간에 수 mm가 이동해 공구가 파손될 수 있습니다."
+    },
+    MPG_WHEEL: {
+      title: "MPG 수동 핸들 다이얼 (Manual Pulse Generator)",
+      cat: "⑤ 수동 펄스 발생기",
+      desc: "손으로 돌려 1눈금당 펄스를 발생시켜 공구대를 정밀하게 이송하는 수동 핸들입니다.",
+      tip: "시계 방향(+)은 +X/+Z 이동, 반시계 방향(-)은 -X/-Z 이동입니다.",
+      safety: "NC 화면이 아닌 실제 공구 날끝과 공작물 간격을 직접 보면서 천천히 돌리세요."
+    },
+
+    /* 우측 구역 */
+    SPDL_CW: {
+      title: "SPDL CW (주축 정회전 버튼)",
+      cat: "⑥ 주축 제어 (우측 상단)",
+      desc: "수동 모드에서 주축을 정회전(M03 방향)시킵니다.",
+      tip: "공구 세팅 시 시삭을 위해 주축을 수동 회전시킬 때 사용합니다.",
+      safety: "회전 전 척 클램프 상태와 안전문 닫힘을 반드시 확인하세요."
+    },
+    SPDL_STOP: {
+      title: "SPDL STOP (주축 정지 버튼)",
+      cat: "⑥ 주축 제어 (우측 상단)",
+      desc: "회전 중인 주축을 정지(M05)시킵니다.",
+      tip: "치수 측정(마이크로미터·버니어캘리퍼스) 전에는 반드시 주축을 완전히 멈춰야 합니다.",
+      safety: "관성 회전이 완전히 멈출 때까지 척에 손을 대지 마세요."
+    },
+    SPDL_CCW: {
+      title: "SPDL CCW (주축 역회전 버튼)",
+      cat: "⑥ 주축 제어 (우측 상단)",
+      desc: "수동 모드에서 주축을 역회전(M04 방향)시킵니다.",
+      tip: "역방향 바이트 사용이나 특수 탭/나사 작업 시 활용합니다.",
+      safety: "일반 외경/내경 황삭·정삭 바이트 사용 시 역회전시키면 공구가 즉시 파손됩니다."
+    },
+    TURRET_IDX: {
+      title: "TURRET (공구대 수동 선회 버튼)",
+      cat: "⑦ 공구 · 보조장치",
+      desc: "수동 모드에서 버튼을 누를 때마다 12각(또는 8각) 터릿 공구대가 다음 공구 번호로 1스텝씩 회전합니다.",
+      tip: "가공에 필요한 공구(황삭, 정삭, 홈, 나사 바이트) 장착 확인 시 사용합니다.",
+      safety: "반드시 공구대를 +X, +Z 방향으로 충분히 후퇴시킨 뒤 선회시키세요!"
+    },
+    COOLANT: {
+      title: "COOLANT (절삭유 ON/OFF 버튼)",
+      cat: "⑦ 공구 · 보조장치",
+      desc: "절삭유 공급 펌프를 수동으로 켜거나(M08) 끕니다(M09).",
+      tip: "절삭열 냉각과 칩 배출, 표면 조도 향상을 위해 사용합니다.",
+      safety: "안전문이 열린 상태에서 누르면 절삭유가 작업자에게 튈 수 있습니다."
+    },
+    CHUCK_CLAMP: {
+      title: "CHUCK (유압 척 클램프/언클램프)",
+      cat: "⑦ 공구 · 보조장치",
+      desc: "유압 척의 조(Jaw)를 작동시켜 공작물을 고정(CLAMP)하거나 해제(UNCLAMP)합니다.",
+      tip: "외경 물림과 내경 물림 전환 스위치가 올바르게 설정되어 있는지 확인해야 합니다.",
+      safety: "주축 회전 중에는 절대 척을 열지 마세요."
+    },
+    MACHINE_READY: {
+      title: "READY (기계준비 · 서보 전원 ON 버튼)",
+      cat: "⑦ 화천 특화 제어버튼",
+      desc: "주전원을 켠 뒤 또는 비상정지(EMG STOP)를 해제한 뒤, 서보 모터와 유압 펌프에 동력을 공급하여 기계를 가동 가능 상태로 만드는 버튼입니다.",
+      tip: "화천 Hi-TECH 200A는 비상정지 해제 후 이 <strong>READY</strong> 버튼을 눌러 녹색 LED가 점등되어야 축 이동과 원점복귀가 가능합니다.",
+      safety: "READY 버튼을 누르기 전 기계 내부에 공구나 척 핸들이 놓여 있지 않은지 확인하세요."
+    },
+    ESTOP: {
+      title: "EMG STOP (비상정지 버튼 · 우측 하단)",
+      cat: "⑧ 긴급 안전장치",
+      desc: "화천 Hi-TECH 200A 조작반 우측 하단에 위치한 적색 버섯형 버튼으로, 위급 시 모든 축 이송과 주축 회전, 서보 동력을 즉시 차단합니다.",
+      tip: "해제 시에는 버튼을 시계 방향(화살표 방향)으로 돌려 뽑아 올린 뒤, <strong>READY(기계준비)</strong> 버튼을 누르고 원점복귀(ZRN)를 다시 수행합니다.",
+      safety: "비상정지 작동 후에는 기계 좌표가 틀어질 수 있으므로 반드시 원점복귀를 재실행하세요!"
+    }
+  };
+
+  let machineState = {
+    ready: true,
+    mode: 'JOG',
+    x: 150.000,
+    z: 100.000,
+    spindle: 0,
+    feedPct: 100,
+    toolNo: 1,
+    singleBlock: false,
+    coolant: false,
+    chuckClamped: true,
+    estop: false,
+    mpgAxis: 'X',
+    mpgMag: 'x10'
+  };
+
+  const missions = [
+    {
+      desc: "화천 Hi-TECH 200A 전원 투입(또는 비상정지 해제) 직후 수행하는 표준 준비 및 원점복귀 절차입니다.",
+      steps: [
+        { key: "MACHINE_READY", label: "우측 구역의 [READY (기계준비)] 버튼을 눌러 서보 동력을 인가하세요." },
+        { key: "MODE_ZRN", label: "좌측 구역의 운전 모드를 [ZRN (원점복귀)]으로 선택하세요." },
+        { key: "AXIS_X_PLUS", label: "중앙 구역 하단의 [+X (공구대 상승)] 버튼을 눌러 X축 원점복귀를 실행하세요." },
+        { key: "AXIS_Z_PLUS", label: "중앙 구역 우측의 [+Z (심압대 방향)] 버튼을 눌러 Z축 원점복귀를 실행하세요." }
+      ]
+    },
+    {
+      desc: "시제품 측정 결과 외경 치수가 +0.03mm 크게 나왔습니다. 공구 보정 화면에서 값을 수정해 보세요.",
+      steps: [
+        { key: "OFSET", label: "상단 NC 기능키에서 [OFS/SET (공구보정)] 키를 누르세요." },
+        { key: "PAGE_DN", label: "[PAGE ↓] 키를 눌러 해당 공구 번호 페이지를 확인하세요." },
+        { key: "INPUT", label: "마모 보정값(-0.03) 입력 후 [INPUT] 키를 눌러 확정하세요." },
+        { key: "PROG_PROTECT", label: "좌측 구역의 [PROG KEY (편집보호잠금)] 스위치를 눌러 데이터를 보호하세요." }
+      ]
+    },
+    {
+      desc: "공작물 단면에 공구 날끝을 정밀하게 터치시키기 위해 수동 펄스 발생기(MPG)를 조작해 보세요.",
+      steps: [
+        { key: "MODE_HND", label: "좌측 구역에서 운전 모드를 [HANDLE (핸들이송)]으로 전환하세요." },
+        { key: "MPG_AXIS", label: "중앙 구역의 [축 선택] 버튼을 눌러 이동할 축(X 또는 Z)을 선택하세요." },
+        { key: "MPG_MAG", label: "[배율] 버튼을 눌러 정밀 이송 배율(x10 또는 x1)을 설정하세요." },
+        { key: "MPG_WHEEL", label: "[MPG 핸들] 다이얼을 클릭하여 공구를 미세 이송시키세요." }
+      ]
+    },
+    {
+      desc: "작성된 CNC 프로그램을 처음 가공할 때 충돌을 예방하며 안전하게 자동가공을 시작하는 절차입니다.",
+      steps: [
+        { key: "MODE_MEM", label: "좌측 구역에서 운전 모드를 [MEM (자동운전)]으로 전환하세요." },
+        { key: "SINGLE_BLK", label: "한 블록씩 검증하기 위해 [SINGLE BLOCK] 스위치를 켜세요." },
+        { key: "OVERRIDE", label: "중앙 구역의 [FEED OVERRIDE] 다이얼을 클릭해 안전 이송비율을 설정하세요." },
+        { key: "CYCLE_START", label: "좌측 하단의 녹색 [CYCLE START] 버튼을 눌러 가공을 시작하세요." }
+      ]
+    }
+  ];
+
+  const quizList = [
+    {
+      q: "화천 Hi-TECH 200A에서 비상정지(EMG STOP)를 해제한 뒤, 서보 모터와 유압에 동력을 인가하여 기계를 가동 가능 상태로 만드는 버튼은?",
+      answer: "MACHINE_READY"
+    },
+    {
+      q: "화천 CNC선반 조작반에서 JOG 또는 ZRN 모드 시 공구대를 위쪽(공작물에서 멀어지는 방향)으로 상승시켜 X축 원점복귀를 수행하는 버튼은?",
+      answer: "AXIS_X_PLUS"
+    },
+    {
+      q: "화천 Hi-TECH 200A 조작반 좌측 하단에 위치하며, MEM(자동운전) 모드에서 프로그램 실행을 시작하는 녹색 버튼은?",
+      answer: "CYCLE_START"
+    },
+    {
+      q: "전원 투입 직후 기계 좌표를 인식시키기 위해 선택하는 운전 모드(화천 조작반 좌측 구역 위치)는?",
+      answer: "MODE_ZRN"
+    },
+    {
+      q: "시제품 가공 후 외경 치수 오차를 수정하기 위해 공구 마모 보정(WEAR) 화면을 여는 NC 기능키는?",
+      answer: "OFSET"
+    },
+    {
+      q: "초도품 시운전 시 프로그램이 연속으로 실행되지 않고 한 줄(1블록)씩 멈추면서 실행되도록 하는 스위치는?",
+      answer: "SINGLE_BLK"
+    },
+    {
+      q: "가공 중 이상 소음이 발생했을 때 주축은 회전시킨 채 공구 이송만 즉시 일시 정지시키는 버튼(좌측 하단 위치)은?",
+      answer: "FEED_HOLD"
+    },
+    {
+      q: "가공 중 공구 충돌 위험이 감지되었을 때 모든 기계 동작과 주축을 즉시 차단하는 긴급 버튼(우측 하단 위치)은?",
+      answer: "ESTOP"
+    }
+  ];
+
+  let currentTab = 'explore';
+  let currentMissionIdx = 0;
+  let currentStepIdx = 0;
+  let currentQuizIdx = 0;
+  let quizSolved = 0;
+  let quizTotal = 0;
+  let dialAngle = 0;
+
+  // 초기 LED 상태 반영
+  window.addEventListener('DOMContentLoaded', () => {
+    document.querySelector('[data-key="MACHINE_READY"]').classList.add('active-led');
+  });
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+      btn.classList.remove('active');
+      if ((tab === 'explore' && idx === 0) || (tab === 'mission' && idx === 1) || (tab === 'quiz' && idx === 2)) {
+        btn.classList.add('active');
+      }
+    });
+
+    document.getElementById('view-explore').classList.add('hidden');
+    document.getElementById('view-mission').classList.add('hidden');
+    document.getElementById('view-quiz').classList.add('hidden');
+    clearHighlights();
+
+    if (tab === 'explore') {
+      document.getElementById('view-explore').classList.remove('hidden');
+    } else if (tab === 'mission') {
+      document.getElementById('view-mission').classList.remove('hidden');
+      loadMission();
+    } else if (tab === 'quiz') {
+      document.getElementById('view-quiz').classList.remove('hidden');
+      renderQuiz();
+    }
+  }
+
+  function clearHighlights() {
+    document.querySelectorAll('.quiz-highlight').forEach(el => el.classList.remove('quiz-highlight'));
+  }
+
+  function pressKey(keyId) {
+    updateMachineSimulation(keyId);
+
+    if (currentTab === 'explore') {
+      showKeyDetail(keyId);
+    } else if (currentTab === 'mission') {
+      checkMissionStep(keyId);
+    } else if (currentTab === 'quiz') {
+      checkQuizAnswer(keyId);
+    }
+  }
+
+  function updateMachineSimulation(keyId) {
+    const scrMsg = document.getElementById('scr-msg');
+    const scrPage = document.getElementById('scr-page');
+    const scrMode = document.getElementById('scr-mode');
+    const scrSpdl = document.getElementById('scr-spindle');
+    const scrFeed = document.getElementById('scr-feed');
+    const scrAlarm = document.getElementById('scr-alarm');
+
+    // 비상정지
+    if (keyId === 'ESTOP') {
+      machineState.estop = !machineState.estop;
+      const btn = document.getElementById('estop-btn');
+      if (machineState.estop) {
+        btn.classList.add('engaged');
+        machineState.ready = false;
+        machineState.spindle = 0;
+        machineState.coolant = false;
+        document.querySelector('[data-key="MACHINE_READY"]').classList.remove('active-led');
+        document.querySelector('[data-key="COOLANT"]').classList.remove('active-led');
+        scrAlarm.textContent = 'ALM: EMG STOP';
+        scrAlarm.style.color = '#ff6b6b';
+        scrMsg.textContent = '비상정지 작동! 서보 및 주축 전원이 차단되었습니다.';
+      } else {
+        btn.classList.remove('engaged');
+        scrAlarm.textContent = 'ALM: PRESS READY';
+        scrAlarm.style.color = '#ffbe3d';
+        scrMsg.textContent = '비상정지 해제됨. 우측 [READY(기계준비)] 버튼을 누르세요.';
+      }
+      refreshStatusBoard();
+      return;
+    }
+
+    if (machineState.estop) {
+      scrMsg.textContent = '경고: 비상정지 상태입니다. 먼저 EMG STOP을 해제하세요.';
+      return;
+    }
+
+    if (keyId === 'MACHINE_READY') {
+      machineState.ready = true;
+      document.querySelector('[data-key="MACHINE_READY"]').classList.add('active-led');
+      scrAlarm.textContent = 'ALM: NORMAL';
+      scrAlarm.style.color = '#ffbe3d';
+      scrMsg.textContent = 'READY ON: 서보 및 유압 준비 완료. ZRN 모드에서 원점복귀를 수행하세요.';
+      refreshStatusBoard();
+      return;
+    }
+
+    if (!machineState.ready && keyId !== 'RESET') {
+      scrMsg.textContent = '알림: 먼저 우측의 [READY (기계준비)] 버튼을 눌러주세요.';
+      return;
+    }
+
+    if (keyId === 'RESET') {
+      machineState.spindle = 0;
+      scrSpdl.textContent = 'S: 0 RPM';
+      scrAlarm.textContent = 'ALM: NORMAL';
+      scrMsg.textContent = 'RESET 완료. 프로그램 선두로 복귀했습니다.';
+    }
+
+    // 모드 선택
+    if (keyId.startsWith('MODE_')) {
+      const modeMap = {
+        MODE_EDIT: 'EDIT',
+        MODE_MEM: 'MEM',
+        MODE_MDI: 'MDI',
+        MODE_ZRN: 'ZRN',
+        MODE_JOG: 'JOG',
+        MODE_HND: 'HANDLE'
+      };
+      machineState.mode = modeMap[keyId];
+      document.querySelectorAll('[data-key^="MODE_"]').forEach(b => b.classList.remove('active-led'));
+      document.querySelector(`[data-key="${keyId}"]`).classList.add('active-led');
+      scrMode.textContent = machineState.mode;
+      scrMsg.textContent = `운전 모드 선택: [${machineState.mode}]`;
+    }
+
+    // 화면 전환키
+    if (keyId === 'POS') {
+      scrPage.textContent = 'POSITION (현재위치)';
+      scrMsg.textContent = '현재 공구 좌표(ABS/REL) 화면입니다.';
+    } else if (keyId === 'PROG') {
+      scrPage.textContent = 'PROGRAM (O0001)';
+      scrMsg.textContent = 'G50 S2000; G96 S180 M03; T0101; ...';
+    } else if (keyId === 'OFSET') {
+      scrPage.textContent = 'OFFSET / WEAR (보정)';
+      scrMsg.textContent = 'T01 형상(X:0.000 Z:0.000) / 마모(X:-0.030 Z:0.000)';
+    } else if (keyId === 'SYS_MSG') {
+      scrPage.textContent = 'MESSAGE / ALARM';
+      scrMsg.textContent = '현재 알람 없음 (NORMAL)';
+    } else if (keyId === 'CUSTOM') {
+      scrPage.textContent = 'HWACHEON MONITOR';
+      scrMsg.textContent = '주축 부하: 12% | X축 부하: 8% | Z축 부하: 10%';
+    }
+
+    // 축 이송 (화천 배열: -X 위, +X 아래)
+    if (keyId === 'AXIS_X_PLUS') {
+      if (machineState.mode === 'ZRN') {
+        machineState.x = 260.000;
+        scrMsg.textContent = 'X축 기계 원점복귀 완료! (X-HOME 점등)';
+      } else if (machineState.mode === 'JOG') {
+        machineState.x = +(machineState.x + 2.0).toFixed(3);
+        scrMsg.textContent = '수동 조그: +X 방향(공구대 상승/후퇴)';
+      }
+    } else if (keyId === 'AXIS_X_MINUS') {
+      if (machineState.mode === 'JOG') {
+        machineState.x = +(machineState.x - 2.0).toFixed(3);
+        scrMsg.textContent = '수동 조그: -X 방향(공구대 하강/중심 접근)';
+      }
+    } else if (keyId === 'AXIS_Z_PLUS') {
+      if (machineState.mode === 'ZRN') {
+        machineState.z = 320.000;
+        scrMsg.textContent = 'Z축 기계 원점복귀 완료! (Z-HOME 점등)';
+      } else if (machineState.mode === 'JOG') {
+        machineState.z = +(machineState.z + 2.0).toFixed(3);
+        scrMsg.textContent = '수동 조그: +Z 방향(심압대 방향 후퇴)';
+      }
+    } else if (keyId === 'AXIS_Z_MINUS') {
+      if (machineState.mode === 'JOG') {
+        machineState.z = +(machineState.z - 2.0).toFixed(3);
+        scrMsg.textContent = '수동 조그: -Z 방향(주축 척 방향 접근)';
+      }
+    }
+
+    // 오버라이드 다이얼
+    if (keyId === 'OVERRIDE') {
+      const steps = [25, 50, 75, 100];
+      const next = steps[(steps.indexOf(machineState.feedPct) + 1) % steps.length];
+      machineState.feedPct = next;
+      document.getElementById('feed-dial-val').textContent = `${next}%`;
+      scrFeed.textContent = `F: ${next}%`;
+      scrMsg.textContent = `이송속도 오버라이드 설정: ${next}%`;
+    }
+
+    // MPG 핸들 조작
+    if (keyId === 'MPG_AXIS') {
+      machineState.mpgAxis = machineState.mpgAxis === 'X' ? 'Z' : 'X';
+      document.getElementById('mpg-axis-lbl').textContent = machineState.mpgAxis;
+      scrMsg.textContent = `MPG 선택 축: [${machineState.mpgAxis}축]`;
+    } else if (keyId === 'MPG_MAG') {
+      const mags = ['x1', 'x10', 'x100'];
+      const next = mags[(mags.indexOf(machineState.mpgMag) + 1) % mags.length];
+      machineState.mpgMag = next;
+      document.getElementById('mpg-mag-lbl').textContent = next;
+      scrMsg.textContent = `MPG 배율 선택: [${next}]`;
+    } else if (keyId === 'MPG_WHEEL') {
+      dialAngle += 45;
+      document.getElementById('mpg-wheel').style.transform = `rotate(${dialAngle}deg)`;
+      const delta = machineState.mpgMag === 'x1' ? -0.01 : (machineState.mpgMag === 'x10' ? -0.1 : -1.0);
+      if (machineState.mpgAxis === 'X') {
+        machineState.x = +(machineState.x + delta).toFixed(3);
+      } else {
+        machineState.z = +(machineState.z + delta).toFixed(3);
+      }
+      scrMsg.textContent = `MPG 핸들 회전 (${machineState.mpgAxis}축, ${machineState.mpgMag} 단위 이동)`;
+    }
+
+    // 옵션 및 보조장치
+    if (keyId === 'SINGLE_BLK') {
+      machineState.singleBlock = !machineState.singleBlock;
+      document.querySelector('[data-key="SINGLE_BLK"]').classList.toggle('active-led', machineState.singleBlock);
+      scrMsg.textContent = `SINGLE BLOCK: ${machineState.singleBlock ? 'ON (1블록 정지)' : 'OFF'}`;
+    } else if (keyId === 'SPDL_CW') {
+      machineState.spindle = 1200;
+      scrSpdl.textContent = 'S: 1200 RPM';
+      scrMsg.textContent = '주축 정회전(CW) 회전 중 (1200 RPM)';
+    } else if (keyId === 'SPDL_CCW') {
+      machineState.spindle = 1200;
+      scrSpdl.textContent = 'S: 1200 CCW';
+      scrMsg.textContent = '주축 역회전(CCW) 회전 중 (1200 RPM)';
+    } else if (keyId === 'SPDL_STOP') {
+      machineState.spindle = 0;
+      scrSpdl.textContent = 'S: 0 RPM';
+      scrMsg.textContent = '주축 정지 완료.';
+    } else if (keyId === 'TURRET_IDX') {
+      machineState.toolNo = (machineState.toolNo % 12) + 1;
+      const tStr = String(machineState.toolNo).padStart(2, '0');
+      document.getElementById('tool-no').textContent = tStr;
+      scrMsg.textContent = `공구대(TURRET) 선회 완료: T${tStr}번 공구 선택`;
+    } else if (keyId === 'COOLANT') {
+      machineState.coolant = !machineState.coolant;
+      document.querySelector('[data-key="COOLANT"]').classList.toggle('active-led', machineState.coolant);
+      scrMsg.textContent = `절삭유(COOLANT): ${machineState.coolant ? 'ON (분사 중)' : 'OFF'}`;
+    } else if (keyId === 'CHUCK_CLAMP') {
+      if (machineState.spindle > 0) {
+        scrMsg.textContent = '안전 인터록: 주축 회전 중에는 척을 열 수 없습니다!';
+      } else {
+        machineState.chuckClamped = !machineState.chuckClamped;
+        scrMsg.textContent = `유압 척 상태: ${machineState.chuckClamped ? 'CLAMP (고정)' : 'UNCLAMP (해제)'}`;
+      }
+    } else if (keyId === 'CYCLE_START') {
+      if (machineState.mode === 'MEM' || machineState.mode === 'MDI') {
+        machineState.spindle = 1500;
+        scrSpdl.textContent = 'S: 1500 RPM';
+        scrMsg.textContent = machineState.singleBlock
+          ? 'CYCLE START: 1블록 실행 후 정지 (다음 블록 시 재클릭)'
+          : 'CYCLE START: 자동가공 연속 실행 중...';
+      } else {
+        scrMsg.textContent = '알림: CYCLE START는 MEM 또는 MDI 모드에서만 작동합니다.';
+      }
+    } else if (keyId === 'FEED_HOLD') {
+      scrMsg.textContent = 'FEED HOLD: 축 이송 일시 정지됨 (주축 회전 유지).';
+    }
+
+    document.getElementById('coord-x').textContent = machineState.x.toFixed(3);
+    document.getElementById('coord-z').textContent = machineState.z.toFixed(3);
+    refreshStatusBoard();
+  }
+
+  function refreshStatusBoard() {
+    const rdyEl = document.getElementById('st-ready');
+    rdyEl.textContent = machineState.ready ? 'ON (서보 인가)' : 'OFF (대기)';
+    rdyEl.style.color = machineState.ready ? '#4ade80' : '#f87171';
+
+    document.getElementById('st-mode').textContent = machineState.mode;
+    document.getElementById('st-tool').textContent = `T${String(machineState.toolNo).padStart(2, '0')} (${machineState.toolNo}번 공구)`;
+    document.getElementById('st-feed').textContent = `${machineState.feedPct}%`;
+
+    const spdlEl = document.getElementById('st-spdl');
+    spdlEl.textContent = machineState.spindle > 0 ? `회전 (${machineState.spindle} RPM)` : '정지 (0 RPM)';
+    spdlEl.style.color = machineState.spindle > 0 ? '#facc15' : '#94a3b8';
+
+    const estopEl = document.getElementById('st-estop');
+    estopEl.textContent = machineState.estop ? '비상정지 작동 중!' : '해제 (정상)';
+    estopEl.style.color = machineState.estop ? '#ef4444' : '#4ade80';
+  }
+
+  function showKeyDetail(keyId) {
+    const info = keyDatabase[keyId];
+    if (!info) return;
+    document.getElementById('detail-title').textContent = info.title;
+    document.getElementById('detail-cat').textContent = info.cat;
+    document.getElementById('detail-desc').textContent = info.desc;
+    document.getElementById('detail-tip').innerHTML = `<strong>💡 화천 Hi-TECH 200A 실무 포인트:</strong><br>${info.tip}`;
+    document.getElementById('detail-safety').innerHTML = `<strong>⚠️ 작업 안전 수칙:</strong><br>${info.safety}`;
+  }
+
+  function loadMission() {
+    currentMissionIdx = parseInt(document.getElementById('mission-select').value, 10);
+    currentStepIdx = 0;
+    renderMissionSteps();
+  }
+
+  function renderMissionSteps() {
+    clearHighlights();
+    const mission = missions[currentMissionIdx];
+    document.getElementById('mission-desc').textContent = mission.desc;
+    const ul = document.getElementById('mission-steps');
+    ul.innerHTML = '';
+
+    mission.steps.forEach((step, idx) => {
+      const li = document.createElement('li');
+      li.className = 'step-item';
+      if (idx < currentStepIdx) li.classList.add('done');
+      if (idx === currentStepIdx) {
+        li.classList.add('current');
+        const targetBtn = document.querySelector(`[data-key="${step.key}"]`);
+        if (targetBtn) targetBtn.classList.add('quiz-highlight');
+      }
+      li.innerHTML = `<span class="step-num">${idx < currentStepIdx ? '✓' : idx + 1}</span><span>${step.label}</span>`;
+      ul.appendChild(li);
+    });
+
+    if (currentStepIdx >= mission.steps.length) {
+      const doneLi = document.createElement('li');
+      doneLi.className = 'step-item done';
+      doneLi.style.textDecoration = 'none';
+      doneLi.style.fontWeight = '700';
+      doneLi.innerHTML = `<span class="step-num">★</span><span>완료! 화천 Hi-TECH 200A 표준 조작 실습을 모두 마쳤습니다.</span>`;
+      ul.appendChild(doneLi);
+    }
+  }
+
+  function checkMissionStep(keyId) {
+    const mission = missions[currentMissionIdx];
+    if (currentStepIdx >= mission.steps.length) return;
+    if (keyId === mission.steps[currentStepIdx].key) {
+      currentStepIdx++;
+      renderMissionSteps();
+    }
+  }
+
+  function renderQuiz() {
+    clearHighlights();
+    const qObj = quizList[currentQuizIdx];
+    document.getElementById('quiz-num').textContent = `문제 ${currentQuizIdx + 1} / ${quizList.length}`;
+    document.getElementById('quiz-question').textContent = qObj.q;
+    const fb = document.getElementById('quiz-feedback');
+    fb.className = 'quiz-feedback';
+    fb.textContent = '';
+  }
+
+  function checkQuizAnswer(keyId) {
+    const qObj = quizList[currentQuizIdx];
+    const fb = document.getElementById('quiz-feedback');
+    const clickedInfo = keyDatabase[keyId];
+
+    if (keyId === qObj.answer) {
+      clearHighlights();
+      fb.className = 'quiz-feedback correct';
+      fb.innerHTML = `✅ 정답입니다! [${clickedInfo.title}]<br><span style="font-weight:400; font-size:0.82rem;">${clickedInfo.tip}</span>`;
+      if (!qObj.answered) {
+        qObj.answered = true;
+        quizSolved++;
+        quizTotal++;
+      }
+    } else {
+      fb.className = 'quiz-feedback wrong';
+      fb.innerHTML = `❌ 오답입니다. 누른 버튼은 [${clickedInfo ? clickedInfo.title : keyId}]입니다. 위치를 다시 확인해 보세요.`;
+      if (!qObj.attempted) {
+        qObj.attempted = true;
+        quizTotal++;
+      }
+    }
+    document.getElementById('quiz-score').textContent = `정답: ${quizSolved} / 시도: ${quizTotal}`;
+  }
+
+  function showQuizHint() {
+    const qObj = quizList[currentQuizIdx];
+    const targetBtn = document.querySelector(`[data-key="${qObj.answer}"]`);
+    if (targetBtn) targetBtn.classList.add('quiz-highlight');
+  }
+
+  function nextQuiz() {
+    currentQuizIdx = (currentQuizIdx + 1) % quizList.length;
+    renderQuiz();
+  }
+</script>
+</body>
+</html>
